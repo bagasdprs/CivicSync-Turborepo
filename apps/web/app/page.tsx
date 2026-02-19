@@ -1,102 +1,118 @@
-import Image, { type ImageProps } from "next/image";
-import { Button } from "@repo/ui/button";
-import styles from "./page.module.css";
+import { prisma } from "@repo/database";
+import { Users, CreditCard, ShieldCheck, Search, Bell } from "lucide-react";
+import { StatCard } from "@/components/dashboard/StatCard";
+import ActivityFeed from "@/components/dashboard/ActivityFeed";
+import MapWidget from "@/components/dashboard/MapWidget";
 
-type Props = Omit<ImageProps, "src"> & {
-  srcLight: string;
-  srcDark: string;
-};
+export default async function Page() {
+  // 1. Fetch Data Real dari Database
+  const usersCount = await prisma.user.count();
+  const residentCount = await prisma.warga.count();
 
-const ThemeImage = (props: Props) => {
-  const { srcLight, srcDark, ...rest } = props;
+  // Ambil 5 warga terakhir buat tabel
+  const residentList = await prisma.warga.findMany({
+    take: 5,
+    orderBy: { createdAt: "desc" },
+  });
 
   return (
-    <>
-      <Image {...rest} src={srcLight} className="imgLight" />
-      <Image {...rest} src={srcDark} className="imgDark" />
-    </>
-  );
-};
-
-export default function Home() {
-  return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <ThemeImage
-          className={styles.logo}
-          srcLight="turborepo-dark.svg"
-          srcDark="turborepo-light.svg"
-          alt="Turborepo logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol>
-          <li>
-            Get started by editing <code>apps/web/app/page.tsx</code>
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
-
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new/clone?demo-description=Learn+to+implement+a+monorepo+with+a+two+Next.js+sites+that+has+installed+three+local+packages.&demo-image=%2F%2Fimages.ctfassets.net%2Fe5382hct74si%2F4K8ZISWAzJ8X1504ca0zmC%2F0b21a1c6246add355e55816278ef54bc%2FBasic.png&demo-title=Monorepo+with+Turborepo&demo-url=https%3A%2F%2Fexamples-basic-web.vercel.sh%2F&from=templates&project-name=Monorepo+with+Turborepo&repository-name=monorepo-turborepo&repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fturborepo%2Ftree%2Fmain%2Fexamples%2Fbasic&root-directory=apps%2Fdocs&skippable-integrations=1&teamSlug=vercel&utm_source=create-turbo"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            href="https://turborepo.dev/docs?utm_source"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.secondary}
-          >
-            Read our docs
-          </a>
+    <div className="p-8 min-h-screen bg-slate-50/50">
+      {/* --- HEADER SECTION --- */}
+      <header className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Dashboard Overview</h1>
+          <p className="text-slate-500">
+            Selamat datang, Admin! Sistem dikelola oleh <span className="font-bold text-slate-700">{usersCount} Pengurus</span>.
+          </p>
         </div>
-        <Button appName="web" className={styles.secondary}>
-          Open alert
-        </Button>
-      </main>
-      <footer className={styles.footer}>
-        <a
-          href="https://vercel.com/templates?search=turborepo&utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          href="https://turborepo.dev?utm_source=create-turbo"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to turborepo.dev →
-        </a>
-      </footer>
+
+        {/* Search Bar & Notif */}
+        <div className="flex items-center gap-4 bg-white p-2 rounded-xl border border-slate-200 shadow-sm">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+            <input type="text" placeholder="Cari warga..." className="pl-10 pr-4 py-2 bg-transparent outline-none text-sm w-64 text-slate-700 placeholder:text-slate-400" />
+          </div>
+          <div className="h-6 w-px bg-slate-200 mx-1"></div>
+          <button className="p-2 hover:bg-slate-100 rounded-lg relative text-slate-500 transition-colors">
+            <Bell size={20} />
+            <span className="absolute top-2 right-2 w-2 h-2 bg-rose-500 rounded-full border border-white"></span>
+          </button>
+        </div>
+      </header>
+
+      {/* --- MAIN GRID CONTENT --- */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* KOLOM KIRI (Lebar 8 kolom) - Isi: StatCards & Tabel */}
+        <div className="lg:col-span-8 space-y-8">
+          {/* 1. Baris Stat Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <StatCard title="Total Warga" value={residentCount.toString()} subValue="Jiwa" trend="up" trendValue="+12%" icon={<Users size={24} />} color="#10b981" />
+            <StatCard title="Kas RT 005" value="Rp 15.2jt" subValue="Saldo Akhir" trend="up" trendValue="+4.5%" icon={<CreditCard size={24} />} color="#3b82f6" />
+            <StatCard title="Pengurus Aktif" value={usersCount.toString()} subValue="Admin & Ketua" trend="down" trendValue="Stable" icon={<ShieldCheck size={24} />} color="#f59e0b" />
+          </div>
+
+          {/* 2. Tabel Warga Terbaru */}
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="font-bold text-lg text-slate-800">Warga Baru Terdaftar</h3>
+              <button className="text-sm font-medium text-emerald-600 hover:text-emerald-700 bg-emerald-50 px-4 py-2 rounded-lg transition-colors">+ Tambah Warga</button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="text-left text-xs font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                    <th className="pb-3 pl-2">Nama Lengkap</th>
+                    <th className="pb-3">NIK</th>
+                    <th className="pb-3">Status</th>
+                    <th className="pb-3 text-right pr-2">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {residentList.map((warga) => (
+                    <tr key={warga.id} className="group hover:bg-slate-50 transition-colors">
+                      <td className="py-4 pl-2">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-xs font-bold text-slate-600">{warga.nama.substring(0, 2).toUpperCase()}</div>
+                          <div>
+                            <p className="font-medium text-slate-700 text-sm">{warga.nama}</p>
+                            <p className="text-xs text-slate-400">Warga RT 005</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-4 text-sm font-mono text-slate-500">{warga.nik}</td>
+                      <td className="py-4">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${warga.status === "TETAP" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{warga.status}</span>
+                      </td>
+                      <td className="py-4 text-right pr-2">
+                        <button className="text-slate-400 hover:text-blue-600 text-sm">Detail</button>
+                      </td>
+                    </tr>
+                  ))}
+                  {residentList.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="text-center py-8 text-slate-400">
+                        Belum ada data warga
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        {/* KOLOM KANAN (Lebar 4 kolom) - Isi: Widget Map & Activity */}
+        <div className="lg:col-span-4 space-y-8">
+          {/* Widget 1: Peta (Di sini ActivityFeed & MapWidget akhirnya dipanggil!) */}
+          <MapWidget />
+
+          {/* Widget 2: Log Aktivitas */}
+          <div className="h-125 ">
+            <ActivityFeed />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

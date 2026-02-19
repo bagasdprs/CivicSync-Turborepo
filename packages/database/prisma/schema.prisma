@@ -1,0 +1,65 @@
+// packages/database/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --- Role & User Management ---
+
+enum Role {
+  ADMIN_RT
+  KETUA_RT
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String   // (Nanti diisi dummy aja)
+  name      String?
+  role      Role     @default(ADMIN_RT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// --- Data Warga RT 005 ---
+
+enum StatusWarga {
+  TETAP
+  KONTRAK
+  PINDAH
+  MENINGGAL
+}
+
+model KartuKeluarga {
+  id             String   @id @default(uuid())
+  nomorKK        String   @unique
+  kepalaKeluarga String
+  rt             String   @default("005")
+  rw             String   @default("001")
+  alamat         String
+  warga          Warga[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Warga {
+  id              String         @id @default(uuid())
+  nik             String         @unique
+  nama            String
+  jenisKelamin    String
+  tempatLahir     String
+  tanggalLahir    DateTime
+  pekerjaan       String?
+  status          StatusWarga    @default(TETAP)
+
+  kartuKeluargaId String?
+  kartuKeluarga   KartuKeluarga? @relation(fields: [kartuKeluargaId], references: [id])
+
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
